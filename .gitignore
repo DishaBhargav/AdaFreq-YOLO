@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project Datasets & Weights
+datasets/
+runs/
+weights/
+*.pt
+*.onnx
+*.zip
