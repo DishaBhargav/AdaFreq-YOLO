@@ -1,0 +1,13 @@
+path: ../datasets/unified_weather  # Root directory for Google Colab / local training
+train: images/train
+val: images/val
+test: images/rtts_test
+
+# Unified 5-Class Mapping across ACDC, DAWN, and RTTS
+nc: 5
+names:
+  0: person
+  1: bicycle
+  2: car
+  3: motorcycle
+  4: bus
