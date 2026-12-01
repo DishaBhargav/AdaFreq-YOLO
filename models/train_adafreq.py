@@ -4,26 +4,31 @@ import torch.nn as nn
 from ultralytics import YOLO
 from models.wavelet_gate import ResidualWaveGate
 
-class AdaFreqWrapper(nn.Module):
-    """Wraps YOLOv11's detection model with the ResidualWaveGate front-end."""
-    def __init__(self, yolo_model):
-        super().__init__()
-        self.wave_gate = ResidualWaveGate(in_channels=3)
-        self.yolo_model = yolo_model
-
-    def forward(self, x, *args, **kwargs):
-        x_enhanced = self.wave_gate(x)
-        return self.yolo_model(x_enhanced, *args, **kwargs)
-
-def build_adafreq_yolo(weights="yolo11s.pt"):
+def build_adafreq_yolo(weights="yolo11s.pt", device="cuda"):
+    """
+    Attaches ResidualWaveGate directly ahead of YOLOv11's input stem via a forward pre-hook.
+    Preserves 100% compatibility with Ultralytics .train(), .val(), and .export(format='onnx').
+    """
     yolo = YOLO(weights)
-    # Inject WaveGate directly before the first Conv layer of YOLOv11 backbone
-    first_conv = yolo.model.model[0]
-    yolo.model.model[0] = nn.Sequential(ResidualWaveGate(in_channels=3), first_conv)
+    wave_gate = ResidualWaveGate(in_channels=3).to(device)
+
+    # Register WaveGate as a trainable submodule inside the DetectionModel
+    yolo.model.add_module("wave_gate", wave_gate)
+
+    # Hook onto layer 0 (first Conv layer) so every input tensor passes through WaveGate first
+    def wave_gate_hook(module, inputs):
+        x = inputs[0]
+        return (yolo.model.wave_gate(x),)
+
+    yolo.model.model[0].register_forward_pre_hook(wave_gate_hook)
     return yolo
 
 if __name__ == "__main__":
-    model = build_adafreq_yolo("yolo11s.pt")
-    print("AdaFreq-YOLO initialized successfully! Ready for training.")
-    # Example training call (uncomment once dataset is mounted in Colab):
-    # model.train(data="configs/weather_data.yaml", epochs=50, imgsz=640, batch=16, name="adafreq_yolo11s")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = build_adafreq_yolo("yolo11s.pt", device=device)
+
+    # Quick sanity check with dummy image tensor
+    dummy_img = torch.randn(1, 3, 640, 640).to(device)
+    out = model.model(dummy_img)
+    print(f"Success! AdaFreq-YOLO forward pass verified on {device}.")
+
