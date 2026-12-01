@@ -1,15 +1,14 @@
-#This attaches our ResidualWaveGate right onto the front of yolo11s.pt so we can train both Baseline YOLOv11 and AdaFreq-YOLO with a single command
 import torch
-import torch.nn as nn
 from ultralytics import YOLO
 from models.wavelet_gate import ResidualWaveGate
 
 def build_adafreq_yolo(weights="yolo11s.pt", device="cuda"):
     """
     Attaches ResidualWaveGate directly ahead of YOLOv11's input stem via a forward pre-hook.
-    Preserves 100% compatibility with Ultralytics .train(), .val(), and .export(format='onnx').
+    Moves the entire model cleanly to the target device (GPU/CPU).
     """
     yolo = YOLO(weights)
+    yolo.model.to(device)
     wave_gate = ResidualWaveGate(in_channels=3).to(device)
 
     # Register WaveGate as a trainable submodule inside the DetectionModel
@@ -29,6 +28,6 @@ if __name__ == "__main__":
 
     # Quick sanity check with dummy image tensor
     dummy_img = torch.randn(1, 3, 640, 640).to(device)
-    out = model.model(dummy_img)
+    with torch.no_grad():
+        out = model.model(dummy_img)
     print(f"Success! AdaFreq-YOLO forward pass verified on {device}.")
-
