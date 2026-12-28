@@ -7,9 +7,10 @@ Run everything from the repository root.
 
 1. Install (Python 3.11 was used):
    ```
-   pip install -r requirements.txt -r frontend/requirements.txt
+   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+   pip install -r requirements-tested.txt
    ```
-   For a GPU, install the CUDA build of PyTorch first, see https://pytorch.org. The app also works on the CPU, only slower. The exact versions we used are in `experiments_rtts/pip_freeze_now.txt`.
+   This is the same setup as in the main `README.md`, which has more detail. The app also works on the CPU, only slower.
 2. Get the models: download `AdaFreq_RTTS_Experiments_2026-12-28.zip` from the release `rtts-experiments-2026-12-28` of this repository and unzip it.
 3. Start:
    ```
@@ -41,12 +42,11 @@ Scores on the pages are read from `experiments_rtts/`, and counts from `frontend
 
 ## Tests
 ```
-pip install pytest playwright
-set ADAFREQ_WEIGHTS=path\to\models
-set ADAFREQ_DATA=path\to\unified_weather
+$env:ADAFREQ_WEIGHTS = "path/to/models"
+$env:ADAFREQ_DATA = "path/to/unified_weather"
 python -m pytest frontend/tests
 ```
-The browser tests use Microsoft Edge; set `ADAFREQ_BROWSER=chrome` for Chrome. They need the built demo, and save screenshots in `frontend/screenshots`, which git ignores.
+These are PowerShell lines. The browser tests use Microsoft Edge; set `ADAFREQ_BROWSER=chrome` for Chrome. They need the built demo, and save screenshots in `frontend/screenshots`, which git ignores.
 
 ## If something does not work
 - **No model file**: `--weights` must point to the folder that contains `baseline_100ep_seed42` and the other run folders.

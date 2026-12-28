@@ -67,9 +67,16 @@ Tested on Windows 11 with Python 3.11 and an NVIDIA GPU. The Linux lines are **n
    ```
 5. Get the dataset (not needed for looking at results). It may not be shared publicly, so it is not on GitHub. Ask the team for `datasets/unified_weather` from the shared `AdaFreq_Project` folder on Google Drive. It was built from DAWN and RTTS in `AdaFreq_Master_Pipeline_Clean.ipynb`; rebuilding it from scratch is not tested.
 
-   Then add the corrected RTTS labels:
-   - unzip `corrected_rtts_labels/rtts_test_5cls_labels.zip` from the release into `labels/rtts_test_5cls`
-   - copy the folder `images/rtts_test` to `images/rtts_test_5cls`
+   Then add the corrected RTTS labels, which are in the release, and a copy of the photos for them. In PowerShell:
+   ```
+   Expand-Archive ..\AdaFreq_RTTS_Experiments_2026-12-28\corrected_rtts_labels\rtts_test_5cls_labels.zip -DestinationPath ..\datasets\unified_weather\labels
+   Copy-Item -Recurse ..\datasets\unified_weather\images\rtts_test ..\datasets\unified_weather\images\rtts_test_5cls
+   ```
+   Linux (not tested):
+   ```
+   unzip ../AdaFreq_RTTS_Experiments_2026-12-28/corrected_rtts_labels/rtts_test_5cls_labels.zip -d ../datasets/unified_weather/labels
+   cp -r ../datasets/unified_weather/images/rtts_test ../datasets/unified_weather/images/rtts_test_5cls
+   ```
 
 You should now have:
 ```
@@ -127,6 +134,7 @@ This copies the interrupted run to the new folder and goes on there, so the firs
 | A long run stops when the laptop sleeps | `train.py` keeps Windows awake, but the scoring scripts do not. Set sleep to "Never" while scoring, stay on power, and keep the lid open. |
 | WaveGate starts from zero again after a resume | This was a bug in the old code. It is fixed on this branch. Do not resume an AdaFreq run with older code. |
 | `STOP: ... already exists` | The scripts never overwrite. Choose a new name or folder. |
+| The web app says the port is in use | Add `--port 5001` and open http://127.0.0.1:5001. |
 | GPU out of memory | Close other programs that use the GPU. Do not change the batch size if you want to compare with our scores. |
 | `ModuleNotFoundError: No module named 'models'` | Run the command from the `AdaFreq-YOLO` folder. |
 
