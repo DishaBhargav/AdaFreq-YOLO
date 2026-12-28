@@ -1,0 +1,11 @@
+# Versions used for the experiments in experiments_rtts/ and for the web app, on Python 3.11.
+# Install PyTorch first, because the right build depends on the computer (see README.md):
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+ultralytics==8.4.236
+opencv-python==5.1.0.95
+numpy==2.4.6
+pillow==13.0.0
+flask==3.1.3
+# Only for the tests
+pytest==9.2.0
+playwright==1.66.1

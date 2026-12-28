@@ -1,0 +1,13 @@
+# DAWN for training and validation; RTTS with the restored motorcycles for testing only.
+# The path counts from the folder where the command runs: put datasets/ next to the repository folder,
+# or write the full path here. configs/weather_data.yaml tests on the original RTTS labels instead.
+path: ../datasets/unified_weather
+train: images/train
+val: images/val
+test: images/rtts_test_5cls
+names:
+  0: person
+  1: bicycle
+  2: car
+  3: motorcycle
+  4: bus_truck
