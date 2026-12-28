@@ -77,6 +77,7 @@ def main():
     p.add_argument("--device", default="0")
     p.add_argument("--imgsz", type=int, default=SETTINGS["imgsz"])
     p.add_argument("--fraction", type=float, default=1.0)
+    p.add_argument("--workers", type=int, default=SETTINGS["workers"], help="data loading processes")
     p.add_argument("--expect", type=int, nargs=2, metavar=("TRAIN", "VAL"), help="stop unless the image counts match")
     p.add_argument("--resume", help="last.pt of an interrupted run")
     a = p.parse_args()
@@ -95,7 +96,7 @@ def main():
         if (out / a.name).exists():
             raise SystemExit(f"STOP: {out / a.name} already exists. Choose a new --name; nothing was overwritten")
         is_adafreq, yolo = a.model == "adafreq", YOLO(a.weights)
-        kwargs = {**SETTINGS, "imgsz": a.imgsz, "fraction": a.fraction, "data": a.data, "epochs": a.epochs,
+        kwargs = {**SETTINGS, "imgsz": a.imgsz, "fraction": a.fraction, "workers": a.workers, "data": a.data, "epochs": a.epochs,
                   "seed": a.seed, "device": a.device, "project": str(out), "name": a.name, "exist_ok": False}
 
     base = AdaFreqDetectionTrainer if is_adafreq else DetectionTrainer
