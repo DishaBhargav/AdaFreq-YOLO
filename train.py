@@ -1,4 +1,4 @@
-"""Train AdaFreq-YOLO or the plain YOLO11s baseline with identical settings.
+"""Train AdaFreq-YOLO, the Static Haar ablation or the plain YOLO11s baseline with identical settings.
 
   python train.py --model adafreq  --data data.yaml --out runs --name adafreq_100ep_seed42
   python train.py --model baseline --data data.yaml --out runs --name baseline_100ep_seed42
@@ -17,6 +17,14 @@ from ultralytics import YOLO
 from ultralytics.models.yolo.detect import DetectionTrainer
 
 from models.adafreq_trainer import AdaFreqDetectionTrainer
+from models.static_haar_trainer import StaticHaarTrainer
+
+# model name: (trainer, attribute that holds its frequency module, label)
+MODELS = {
+    "adafreq": (AdaFreqDetectionTrainer, "wave_gate", "WaveGate"),
+    "static_haar": (StaticHaarTrainer, "static_haar", "Static Haar"),
+    "baseline": (DetectionTrainer, None, None),
+}
 
 SETTINGS = dict(
     imgsz=640, batch=8, optimizer="AdamW", lr0=0.001, lrf=0.01, momentum=0.937,
@@ -25,8 +33,17 @@ SETTINGS = dict(
 )
 
 
+def kind_of(model):
+    """Say which of the three models this is, from the module attached to its first layer."""
+    for kind, (_, attribute, _) in MODELS.items():
+        if attribute and hasattr(model.model[0], attribute):
+            return kind
+    return "baseline"
+
+
 def gate_of(model):
-    return getattr(model.model[0], "wave_gate", None)
+    attribute = MODELS[kind_of(model)][1]
+    return getattr(model.model[0], attribute) if attribute else None
 
 
 def check_setup(trainer):
@@ -39,15 +56,14 @@ def check_setup(trainer):
           f"momentum {trainer.args.momentum}, batch {trainer.args.batch}, seed {trainer.args.seed}, amp {trainer.amp}")
     if trainer.expected_images and (n_train, n_val) != trainer.expected_images:
         raise SystemExit(f"STOP: expected {trainer.expected_images} train/val images, found {(n_train, n_val)}")
-    if isinstance(trainer, AdaFreqDetectionTrainer):
-        if gate is None:
-            raise SystemExit("STOP: WaveGate is missing from the model")
+    if kind_of(trainer.model) != trainer.kind:
+        raise SystemExit(f"STOP: asked for {trainer.kind} but the model is {kind_of(trainer.model)}")
+    if gate is not None:
+        label = MODELS[trainer.kind][2]
         optimised = {id(p) for g in trainer.optimizer.param_groups for p in g["params"]}
         if any(id(p) not in optimised for p in gate.parameters()):
-            raise SystemExit("STOP: WaveGate is not in the optimizer")
-        print(f"CHECK WaveGate: {sum(p.numel() for p in gate.parameters())} parameters, gamma {gate.gamma.item():.5f}")
-    elif gate is not None:
-        raise SystemExit("STOP: the baseline model contains a WaveGate")
+            raise SystemExit(f"STOP: {label} is not in the optimizer")
+        print(f"CHECK {label}: {sum(p.numel() for p in gate.parameters())} parameters, gamma {gate.gamma.item():.5f}")
 
 
 def keep_windows_awake():
@@ -67,7 +83,7 @@ def write_record(trainer):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", choices=("adafreq", "baseline"))
+    p.add_argument("--model", choices=tuple(MODELS))
     p.add_argument("--data", required=True)
     p.add_argument("--weights", default="yolo11s.pt")
     p.add_argument("--out", default="runs")
@@ -87,7 +103,7 @@ def main():
         saved = torch.load(a.resume, map_location="cpu", weights_only=False)
         if saved.get("epoch", -1) < 0 or saved.get("optimizer") is None:
             raise SystemExit("STOP: this run already finished, so there is nothing to resume")
-        is_adafreq = gate_of(saved.get("ema") or saved["model"]) is not None
+        kind = kind_of(saved.get("ema") or saved["model"])
         yolo, kwargs = YOLO(a.resume), dict(resume=True, data=a.data, device=a.device)
     else:
         if not a.model or not a.name:
@@ -95,21 +111,21 @@ def main():
         out = Path(a.out).resolve()
         if (out / a.name).exists():
             raise SystemExit(f"STOP: {out / a.name} already exists. Choose a new --name; nothing was overwritten")
-        is_adafreq, yolo = a.model == "adafreq", YOLO(a.weights)
+        kind, yolo = a.model, YOLO(a.weights)
         kwargs = {**SETTINGS, "imgsz": a.imgsz, "fraction": a.fraction, "workers": a.workers, "data": a.data, "epochs": a.epochs,
                   "seed": a.seed, "device": a.device, "project": str(out), "name": a.name, "exist_ok": False}
 
-    base = AdaFreqDetectionTrainer if is_adafreq else DetectionTrainer
-    trainer = type(base.__name__, (base,), {"expected_images": tuple(a.expect) if a.expect else None})
+    base = MODELS[kind][0]
+    trainer = type(base.__name__, (base,), {"kind": kind, "expected_images": tuple(a.expect) if a.expect else None})
     yolo.add_callback("on_train_start", check_setup)
     yolo.add_callback("on_train_start", write_record)
     yolo.train(trainer=trainer, **kwargs)
 
     best = YOLO(str(yolo.trainer.best))
     gate = gate_of(best.model)
-    if is_adafreq and gate is None:
-        raise SystemExit("STOP: best.pt has no WaveGate")
-    print("DONE", yolo.trainer.best, f"| WaveGate gamma {gate.gamma.item():.5f}" if gate is not None else "| plain YOLO11s")
+    if kind_of(best.model) != kind:
+        raise SystemExit(f"STOP: best.pt is not a {kind} model")
+    print("DONE", yolo.trainer.best, f"| {MODELS[kind][2]} gamma {gate.gamma.item():.5f}" if gate is not None else "| plain YOLO11s")
 
 
 if __name__ == "__main__":
