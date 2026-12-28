@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block title %}Real{% endblock %}
+{% block content %}
+<div class="stack">
+  <h1>Run the real models on a photo</h1>
+  <p class="lede">The three trained models run on this computer. Your photo is not stored and does not leave it.</p>
+</div>
+<div id="noweights" class="empty" hidden>
+  <h2>No model files found</h2>
+  <p>Download the release file, unzip it, and start the app with its <code>models</code> folder:</p>
+  <pre><code>python -m frontend.app --weights path/to/models</code></pre>
+  <p>The Demo, Results and other pages work without them.</p>
+</div>
+<section class="drop" id="drop" aria-label="Choose a photo">
+  <div class="row"><label for="file"><strong>Choose a photo</strong> or drop one here</label><input type="file" id="file" accept=".jpg,.jpeg,.png,.webp,.bmp"></div>
+  <p class="note">JPG, PNG, WebP or BMP, up to 15 MB.</p>
+  <div id="sampling" class="stack" hidden><p>Or use one of the demo photos:</p><div class="thumbs" id="samples" role="group" aria-label="Demo photos"></div></div>
+</section>
+<section class="stack" aria-label="Controls">
+  <div class="row">
+    <div class="group" id="seeds" role="group" aria-label="Seed"><span>Seed</span>{% for s in seeds %}<button type="button" data-value="{{ s }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ s }}</button>{% endfor %}</div>
+    <button class="main" id="run" type="button" disabled>Run all three models</button>
+    <span id="state" aria-live="polite"></span>
+  </div>
+  <p class="error" id="problem" role="alert"></p>
+  <div class="row">
+    <div class="control"><label for="score">Lowest score shown</label><input type="range" id="score" min="0.05" max="0.95" step="0.01" value="0.25"><output id="scoreout" for="score">0.25</output></div>
+    <div class="group" id="classes" role="group" aria-label="Classes shown"></div>
+    <button id="truth" type="button" aria-pressed="false" hidden>Labelled boxes</button>
+  </div>
+  <p class="note">The slider and the class buttons filter the boxes already found; the models do not run again. Each seed is a separate training run of the same model.</p>
+</section>
+<section class="trio" id="trio" aria-label="Results of the three models"></section>
+<section class="stack" id="compare" hidden>
+  <h2>Compare two models</h2>
+  <div class="row"><label>Left <select id="left">{% for k, v in models.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>Right <select id="right">{% for k, v in models.items() %}<option value="{{ k }}"{% if k == 'adafreq' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label></div>
+  <div class="wipe" id="wipe"></div>
+  <input class="wide" type="range" id="split" min="0" max="100" value="50" aria-label="Divider between the two models">
+</section>
+<section class="stack" id="gate">
+  <h2>What WaveGate sees</h2>
+  <p>This runs only the WaveGate module from the AdaFreq model on the photo and shows what it hands to YOLO11s.</p>
+  <div><button id="rungate" type="button" disabled>Show the WaveGate step</button></div>
+  <div id="gateout" class="stack" aria-live="polite"></div>
+</section>
+{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='real.js') }}"></script>{% endblock %}

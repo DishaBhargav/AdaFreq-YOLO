@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}About{% endblock %}
+{% block content %}
+<div class="stack"><h1>How the experiment was run</h1><p class="lede">One detector, with and without a small module in front of it, trained the same way nine times.</p></div>
+<section class="two">
+  <div class="stack"><h2>The models</h2>
+    <p><strong>Baseline YOLO11s</strong> is the standard detector, started from its official COCO weights.</p>
+    <p><strong>AdaFreq</strong> puts WaveGate in front of it, which adds 904 parameters.</p>
+    <p><strong>Static Haar</strong> is WaveGate without the weather gate, with 679 parameters.</p>
+    <h3>Classes</h3><p>{% for n in names %}{{ 'bus or truck' if n == 'bus_truck' else n }}{{ ', ' if not loop.last }}{% endfor %}</p></div>
+  <div class="stack"><h2>Hardware and software</h2>
+    <div class="scroll"><table><tbody>
+      {% for k, v in [('GPU', env.gpu), ('CUDA', env.cuda), ('PyTorch', env.torch), ('Ultralytics', env.ultralytics), ('Python', env.python)] %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</section>
+<section class="two">
+  <div class="stack"><h2>Training settings</h2>
+    <div class="scroll"><table><caption>The same for all nine runs. <a href="/source/training_runs/adafreq_100ep_seed42/args.yaml">Source file</a></caption><tbody>
+      {% for k in ['epochs', 'patience', 'batch', 'imgsz', 'optimizer', 'lr0', 'lrf', 'momentum', 'weight_decay', 'warmup_epochs', 'mosaic', 'close_mosaic', 'mixup', 'hsv_h', 'hsv_s', 'hsv_v', 'translate', 'scale', 'fliplr', 'amp', 'deterministic'] %}<tr><th scope="row"><code>{{ k }}</code></th><td>{{ args[k] }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="stack"><h2>Scoring settings</h2>
+    <div class="scroll"><table><caption>RTTS scoring. <a href="/source/wavegate_off/validator_settings.json">Source file</a></caption><tbody>
+      {% for k in ['conf', 'iou', 'imgsz', 'batch', 'rect', 'augment', 'agnostic_nms'] %}<tr><th scope="row"><code>{{ k }}</code></th><td>{{ val.args[k] }}</td></tr>{% endfor %}
+      <tr><th scope="row">photos</th><td>{{ '{:,}'.format(val.dataset_images) }}</td></tr>
+    </tbody></table></div>
+    <h3>In this app</h3>
+    <p>The Real and Demo pages use the same checkpoints and the same picture size, with a lowest score of 0.05. Scoring needs a far lower limit of {{ val.args.conf }}, so the boxes on a page are not the full list behind mAP.</p>
+    <p><a href="/source/CONFIG.md">All settings</a> · <a href="/source/README.md">Experiment notes</a> · <a href="/source/weights_manifest.csv">Checksums of the model files</a> · <a href="/source/runs_index.csv">List of runs</a></p></div>
+</section>
+{% endblock %}

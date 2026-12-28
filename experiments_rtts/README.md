@@ -48,7 +48,7 @@ python -m evaluation.evaluate_rtts_voc --data data_5cls.yaml --xml RTTS/Annotati
 `--model` can be `adafreq`, `static_haar` or `baseline`.
 
 ## Limitations
-- 6 images are in both the DAWN training and validation sets, and the validation set is small (206 images).
+- 6 photos are in both the DAWN training and validation sets (7 of the 206 validation files, as one appears twice), and the validation set is small (206 images).
 - 5 official RTTS boxes that reach outside the image are missing from the labels, and 4 images differ in size from their XML files (6 boxes slightly off).
 - The original RTTS labels had no motorcycles; 1,232 boxes were restored from the official XML files.
 - `data_scripts/add_foggy_voc.py` builds a larger foggy training set. It was not used for any of these results.

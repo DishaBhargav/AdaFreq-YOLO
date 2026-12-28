@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Questions{% endblock %}
+{% block content %}
+{% macro pm(r) %}{{ '%.2f'|format(r.mean) }} ± {{ '%.2f'|format(r.sd) }}{% endmacro %}
+<div class="stack"><h1>Likely questions, honest answers</h1><p class="lede">The numbers here are read from the result files.</p></div>
+<section>
+<details open><summary>Is AdaFreq better than the baseline?</summary><div>
+  <p>We cannot say that it is. On corrected RTTS, AdaFreq scores {{ pm(f.rtts.adafreq) }} mAP50 and the baseline {{ pm(f.rtts.baseline) }}. The gap of {{ '%.2f'|format(f.gap|abs) }} points is smaller than the spread between AdaFreq's own runs. On DAWN validation the order is different: AdaFreq {{ pm(f.dawn.adafreq) }}, baseline {{ pm(f.dawn.baseline) }}.</p>
+  <p><a href="/results">Results</a> · <a href="/source/summary_mean_sd.csv">Source file</a></p></div></details>
+<details><summary>Why do the models tie?</summary><div>
+  <p>The trained WaveGate does almost nothing. Its learned strength gamma stayed small ({% for s in seeds %}{{ '%.3f'|format(f.pairs[s][0].gamma) }}{{ ', ' if not loop.last }}{% endfor %}) and its gate alpha is about {% for s in seeds %}{{ '%.2f'|format(f.alpha_seed[s]) }}{{ ', ' if not loop.last }}{% endfor %} for seeds 42, 43 and 44. Together they change the picture by {{ '%.2f'|format(f.change_low) }} to {{ '%.2f'|format(f.change_high) }}% on average.</p>
+  <p>A likely reason, which we have not tested: gamma starts near zero, and YOLO11s can already learn edge filters in its own first layers, so training has little reason to use the module.</p>
+  <p><a href="/source/wavegate_analysis/summary.csv">Source file</a></p></div></details>
+<details><summary>How do you know that WaveGate does nothing?</summary><div>
+  <p>We switched it off in the trained models and scored them again on all of RTTS:</p>
+  <div class="scroll"><table><thead><tr><th>Seed</th><th class="n">mAP50, on</th><th class="n">mAP50, off</th></tr></thead><tbody>{% for s in seeds %}<tr><th scope="row">{{ s }}</th><td class="n">{{ '%.2f'|format(f.pairs[s][0].mAP50) }}</td><td class="n">{{ '%.2f'|format(f.pairs[s][1].mAP50) }}</td></tr>{% endfor %}</tbody></table></div>
+  <p>This shows that the finished detectors do not depend on it. It does not show whether having it during training changed how they learned; for that we compare with the baseline, and that comparison is a tie.</p>
+  <p><a href="/source/wavegate_off/wavegate_off_results.csv">Source file</a></p></div></details>
+<details><summary>Does the gate open more in bad weather?</summary><div>
+  <p>No. It was designed to, but its mean value for fog, rain, sand and snow differs by {{ '%.3f'|format(f.alpha_weather_spread) }} at most within one model. Nothing in the training tells the gate what the weather is, and every training photo shows bad weather, so it never saw clear photos to compare with.</p></div></details>
+<details><summary>Is the comparison fair?</summary><div>
+  <p>All nine runs use the same photos, the same starting weights and the same settings. Only the model type, the seed and the run name differ. RTTS was not used for training or for choosing settings.</p>
+  <p><a href="/about">Settings</a> · <a href="/source/CONFIG.md">Source file</a></p></div></details>
+<details><summary>Why three seeds?</summary><div>
+  <p>Training has randomness, and one run can be lucky. AdaFreq's three runs score {{ '%.1f'|format(f.rtts.adafreq.seed42) }}, {{ '%.1f'|format(f.rtts.adafreq.seed43) }} and {{ '%.1f'|format(f.rtts.adafreq.seed44) }}. With one seed we could have claimed a win or a loss. Three runs are still few: a difference of one or two points would stay hidden.</p></div></details>
+<details><summary>What is Static Haar for?</summary><div>
+  <p>It is the same module without the weather gate. If AdaFreq had beaten the baseline but not Static Haar, the gain would come from the filter and not from adapting to weather. Static Haar scores {{ pm(f.rtts.static_haar) }}, so it ties as well.</p></div></details>
+<details><summary>Why did you change the RTTS labels?</summary><div>
+  <p>The labels we started with had no motorcycles, although the official RTTS files list {{ '{:,}'.format(data.official_rtts.boxes.motorcycle) }}. So motorcycles could not be scored at all. We restored them from the official files, left all other boxes as they were, and report scores with both versions.</p>
+  <p><a href="/data">Real data</a> · <a href="/source/label_check.txt">Label check</a></p></div></details>
+<details><summary>Why is the RTTS score lower than the DAWN score?</summary><div>
+  <p>RTTS comes from other cameras and places, and it is about {{ (data.splits.rtts.images / data.splits.val.images)|round|int }} times as large as DAWN validation. The models trained on only {{ data.splits.train.images }} photos. A drop on new data is normal, and it is why we test on RTTS.</p></div></details>
+<details><summary>What are the limits of this work?</summary><div>
+  <p>Three seeds, a small training set, and few bicycles and motorcycles in it. {{ data.photos_in_both_training_and_validation }} DAWN photos are in both training and validation. RTTS covers fog and haze, so rain, sand and snow are only tested on the small DAWN validation set. We did not measure speed properly; times in this app are rough.</p></div></details>
+<details><summary>What would you do next?</summary><div>
+  <p>Give the gate a reason to work: add clear photos and a weather signal to its training, and start gamma higher. Then run more seeds, so that a small gain could be seen. These are ideas, not results.</p></div></details>
+</section>
+{% endblock %}

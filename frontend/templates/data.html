@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% block title %}Real data{% endblock %}
+{% block content %}
+{% set n = data.splits %}{% set label = {'person': 'person', 'bicycle': 'bicycle', 'car': 'car', 'motorcycle': 'motorcycle', 'bus_truck': 'bus or truck'} %}
+<div class="stack">
+  <h1>The photos behind the scores</h1>
+  <p class="lede">The models learn from {{ n.train.images }} DAWN photos taken in fog, rain, sand and snow. They are tested on {{ '{:,}'.format(n.rtts.images) }} foggy RTTS photos that they never saw in training.</p>
+</div>
+<section class="stack">
+  <h2>What is in the data</h2>
+  <div class="scroll"><table>
+    <caption>Counted from the dataset files. <a href="/source/data_summary.json">Source file</a></caption>
+    <thead><tr><th>Set</th><th>Used for</th><th class="n">Photos</th>{% for c in names %}<th class="n">{{ label[c] }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for key, use in [('train', 'training'), ('val', 'choosing the best epoch'), ('rtts', 'testing only')] %}
+      <tr><th scope="row">{{ n[key].title }}</th><td>{{ use }}</td><td class="n">{{ '{:,}'.format(n[key].images) }}</td>{% for c in names %}<td class="n">{{ '{:,}'.format(n[key].boxes[c]) }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody></table></div>
+  <div class="two">
+    <div class="stack"><h3>Weather in DAWN</h3><div class="scroll"><table>
+      <thead><tr><th>Set</th>{% for w in ['fog', 'rain', 'sand', 'snow'] %}<th class="n">{{ w }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for key in ['train', 'val'] %}<tr><th scope="row">{{ n[key].title }}</th>{% for w in ['fog', 'rain', 'sand', 'snow'] %}<td class="n">{{ n[key].weather[w] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      <p class="note">Weather is read from the file names. RTTS is fog and haze only.</p></div>
+    <div class="stack"><h3>Limits to know about</h3>
+      <p>{{ data.photos_in_both_training_and_validation }} DAWN photos are in both training and validation; they make up {{ data.validation_images_also_in_training }} of the {{ n.val.images }} validation files.{% if data.rtts_images_in_train_or_val == 0 %} No RTTS photo is in either.{% endif %}</p>
+      <p>DAWN has only {{ n.train.boxes.bicycle }} bicycles and {{ n.train.boxes.motorcycle }} motorcycles for training, so scores for these two classes are less certain.</p></div>
+  </div>
+</section>
+<section class="stack">
+  <h2>The missing motorcycles</h2>
+  <p>The RTTS labels we started with had {{ n.rtts.original_boxes.motorcycle }} motorcycles, although the official files have {{ '{:,}'.format(data.official_rtts.boxes.motorcycle) }}. We restored them from the official files and checked every box. The Results page shows scores with both versions.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>RTTS boxes</th>{% for c in names %}<th class="n">{{ label[c] }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th scope="row">Original labels</th>{% for c in names %}<td class="n">{{ '{:,}'.format(n.rtts.original_boxes[c]) }}</td>{% endfor %}</tr>
+      <tr><th scope="row">Corrected labels</th>{% for c in names %}<td class="n">{{ '{:,}'.format(n.rtts.boxes[c]) }}</td>{% endfor %}</tr>
+      <tr><th scope="row">Official files</th>{% for c in names %}<td class="n">{{ '{:,}'.format(data.official_rtts.boxes[c]) }}</td>{% endfor %}</tr>
+      <tr><th scope="row">of these, marked difficult</th>{% for c in names %}<td class="n">{{ '{:,}'.format(data.official_rtts.difficult[c]) }}</td>{% endfor %}</tr>
+    </tbody></table></div>
+  <p class="note">Five official boxes that reach outside their photo (4 cars, 1 person) are missing from both label sets. <a href="/source/label_check.txt">Label check</a></p>
+</section>
+<section class="stack" id="browser">
+  <h2>Look at the photos</h2>
+  <div id="nodata" class="empty" hidden>
+    <p>The photos are not on this computer, or the app does not know where they are. They cannot be shared in the repository. If you have the dataset, start the app with its folder:</p>
+    <pre><code>python -m frontend.app --weights path/to/models --dataset path/to/unified_weather</code></pre>
+  </div>
+  <div id="browse" class="stack" hidden>
+    <div class="row"><div class="group" id="splits" role="group" aria-label="Set">{% for key in ['val', 'train', 'rtts'] %}<button type="button" data-value="{{ key }}">{{ n[key].title }}</button>{% endfor %}</div>
+      <label>Contains <select id="class"><option value="">any class</option>{% for c in names %}<option value="{{ loop.index0 }}">{{ label[c] }}</option>{% endfor %}</select></label></div>
+    <div class="show" id="viewer">
+      <div class="frame" id="frame"></div>
+      <div class="words"><h3 id="name"></h3><p id="count" aria-live="polite"></p>
+        <div class="row"><button type="button" id="boxes" aria-pressed="true">Labelled boxes</button><button type="button" id="original" aria-pressed="false">Original labels</button></div>
+        <div class="row" id="key"></div>
+        <a class="button main" id="open" href="/real">Open in Real</a><p class="note" id="fair"></p></div>
+    </div>
+    <div class="row"><button type="button" id="prev">Previous page</button><span id="where" aria-live="polite"></span><button type="button" id="next">Next page</button></div>
+    <div class="gallery" id="gallery" role="group" aria-label="Photos"></div>
+    <p class="error" id="problem" role="alert"></p>
+  </div>
+</section>
+{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='data.js') }}"></script>{% endblock %}

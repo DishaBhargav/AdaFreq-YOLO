@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · AdaFreq-YOLO</title>
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><svg viewBox="0 0 42 20" aria-hidden="true"><path d="M0 0h8l8 10-8 10H0l8-10z" fill="currentColor"/><path d="M13 0h8l8 10-8 10h-8l8-10z" fill="currentColor" opacity=".55"/><path d="M26 0h8l8 10-8 10h-8l8-10z" fill="currentColor" opacity=".2"/></svg>AdaFreq-YOLO</a>
+  <nav aria-label="Main">{% for key, url, label in nav %}<a href="{{ url }}"{% if key == page %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <button id="theme" type="button">Theme</button>
+</header>
+<main id="content">{% block content %}{% endblock %}</main>
+{% block script %}{% endblock %}
+</body>
+</html>

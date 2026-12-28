@@ -1,0 +1,75 @@
+{
+ "splits": {
+  "val": {
+   "title": "DAWN validation",
+   "images": 206,
+   "boxes": {
+    "person": 101,
+    "bicycle": 8,
+    "car": 1227,
+    "motorcycle": 14,
+    "bus_truck": 134
+   },
+   "weather": {
+    "fog": 60,
+    "rain": 40,
+    "sand": 65,
+    "snow": 41
+   }
+  },
+  "train": {
+   "title": "DAWN training",
+   "images": 821,
+   "boxes": {
+    "person": 376,
+    "bicycle": 18,
+    "car": 5227,
+    "motorcycle": 67,
+    "bus_truck": 673
+   },
+   "weather": {
+    "fog": 240,
+    "rain": 160,
+    "sand": 258,
+    "snow": 163
+   }
+  },
+  "rtts": {
+   "title": "RTTS test",
+   "images": 4322,
+   "boxes": {
+    "person": 11365,
+    "bicycle": 698,
+    "car": 25313,
+    "motorcycle": 1232,
+    "bus_truck": 2590
+   },
+   "original_boxes": {
+    "person": 11365,
+    "bicycle": 698,
+    "car": 25313,
+    "motorcycle": 0,
+    "bus_truck": 2590
+   }
+  }
+ },
+ "validation_images_also_in_training": 7,
+ "photos_in_both_training_and_validation": 6,
+ "rtts_images_in_train_or_val": 0,
+ "official_rtts": {
+  "boxes": {
+   "person": 11366,
+   "bicycle": 698,
+   "car": 25317,
+   "motorcycle": 1232,
+   "bus_truck": 2590
+  },
+  "difficult": {
+   "person": 3416,
+   "bicycle": 164,
+   "car": 6902,
+   "motorcycle": 370,
+   "bus_truck": 752
+  }
+ }
+}

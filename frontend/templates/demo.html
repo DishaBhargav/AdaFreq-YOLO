@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Demo{% endblock %}
+{% block content %}
+<div class="stack">
+  <h1>One photo, three models</h1>
+  <p class="lede">Choose the weather and press Run. These are saved results from the real models, so the demo needs no GPU and no internet.</p>
+</div>
+<div id="missing" class="empty" hidden>
+  <h2>The demo has not been built on this computer yet</h2>
+  <p>The photos cannot be shared in the repository because the DAWN dataset does not allow it. Build the demo from your own copy of the dataset:</p>
+  <pre><code>python -m frontend.build_demo --dataset path/to/unified_weather --weights path/to/models</code></pre>
+</div>
+<div id="built" class="stack" hidden>
+  <div class="row"><div class="group" id="weather" role="group" aria-label="Weather"></div><div class="thumbs" id="photos" role="group" aria-label="Photo"></div></div>
+  <section class="show" id="show" aria-label="Demo">
+    <div class="frame" id="frame"></div>
+    <div class="words">
+      <div class="group" id="steps" role="group" aria-label="Step"></div>
+      <h2 id="title"></h2>
+      <p class="caption" id="caption" aria-live="polite"></p>
+      <p class="note" id="origin"></p>
+      <div class="row"><button class="main" id="run" type="button">Run</button><button id="back" type="button">Previous</button><button id="next" type="button">Next</button></div>
+      <div class="row"><button id="truth" type="button" aria-pressed="false">Labelled boxes</button><button id="live" type="button">Run live</button><button id="full" type="button">Full screen</button></div>
+      <p class="error" id="problem" role="alert"></p>
+      <p class="note">Keys: left and right arrows change the step, F is full screen. White dashed boxes are the dataset's own labels.</p>
+    </div>
+  </section>
+  <p><strong>A single photo does not show which model is better.</strong> These photos were picked by a fixed random rule, not by score: 3 per weather type from the DAWN validation set, seed 0, without photos that are also in training. The <a href="/results">Results page</a> has the scores over all photos.</p>
+</div>
+{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='demo.js') }}"></script>{% endblock %}

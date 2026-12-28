@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block title %}Results{% endblock %}
+{% block content %}
+<div class="stack">
+  <h1>No model wins</h1>
+  <p class="lede">AdaFreq is {{ '%.1f'|format(f.gap|abs) }} points {{ 'above' if f.gap > 0 else 'below' }} the baseline on RTTS, but its own three runs differ by {{ '%.1f'|format([f.rtts.adafreq.seed42, f.rtts.adafreq.seed43, f.rtts.adafreq.seed44]|max - [f.rtts.adafreq.seed42, f.rtts.adafreq.seed43, f.rtts.adafreq.seed44]|min) }} points. A gap that small could be chance.</p>
+  <p>Each model was trained three times with seeds 42, 43 and 44. Every run is shown.</p>
+</div>
+<p class="error" id="problem" role="alert"></p>
+<section class="stack">
+  <h2>Scores</h2>
+  <div class="row"><label>Test <select id="scoring">
+    <option value="rtts_corrected_labels">RTTS, corrected labels (5 classes)</option><option value="rtts_original_labels">RTTS, original labels (4 classes)</option>
+    <option value="rtts_difficult_ignored">RTTS, difficult boxes ignored (5 classes)</option><option value="dawn_val">DAWN validation (5 classes)</option></select></label>
+    <div class="group" id="metric" role="group" aria-label="Metric"><button type="button" data-value="mAP50" aria-pressed="true">mAP50</button><button type="button" data-value="mAP50_95" aria-pressed="false">mAP50-95</button></div></div>
+  <p class="note" id="about"></p>
+  <div class="two"><div id="plot"></div><div class="scroll" id="table"></div></div>
+  <p class="note">Dots: single runs. Bar: mean. Shade: one standard deviation. Higher is better. mAP50 counts a box as right when it overlaps the labelled box by at least half; mAP50-95 also asks for tighter boxes. <a href="/source/summary_mean_sd.csv">Source file</a></p>
+</section>
+<section class="stack">
+  <h2>By class</h2>
+  <div class="scroll" id="classes"></div>
+  <p class="note">Same test and metric as chosen above. Mean ± standard deviation of three runs.</p>
+</section>
+<section class="stack">
+  <h2>Training</h2>
+  <div class="row"><div class="group" id="seed" role="group" aria-label="Seed"><span>Seed</span>{% for s in seeds %}<button type="button" data-value="{{ s }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ s }}</button>{% endfor %}</div><div id="legend"></div></div>
+  <div id="curves"></div>
+  <details><summary>Best epoch of every run</summary><div><div class="scroll" id="runs"></div></div></details>
+  <p class="note">Score on DAWN validation after each epoch. A run stops when 20 epochs bring no improvement. Source files: <span id="sources"></span></p>
+</section>
+<section class="stack" id="gate">
+  <h2>WaveGate on and off</h2>
+  <p>We took the trained AdaFreq models, set gamma to 0 so that WaveGate does nothing, and scored them on corrected RTTS again. The largest change in mAP50 is {{ '%.2f'|format(f.gate_change) }} points.</p>
+  <div class="scroll" id="onoff"></div>
+  <p class="note"><a href="/source/wavegate_off/wavegate_off_results.csv">Source file</a></p>
+  <h3>Does the gate react to the weather?</h3>
+  <p>Hardly. Within one model, the mean gate value of the four weather types differs by {{ '%.3f'|format(f.alpha_weather_spread) }} at most, on a scale from 0 to 1.</p>
+  <div class="scroll" id="alpha"></div>
+  <p class="note">Mean alpha for each kind of photo. <a href="/source/wavegate_analysis/summary.csv">Source file</a></p>
+</section>
+{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='results.js') }}"></script>{% endblock %}

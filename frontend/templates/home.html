@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="opening">
+  <h1>Can a detector be taught to see through fog?</h1>
+  <svg class="chevrons" viewBox="0 0 1200 48" preserveAspectRatio="xMinYMid meet" aria-hidden="true">{% for i in range(16) %}<path d="M{{ i * 75 }} 4h26l20 20-20 20h-26l20-20z" opacity="{{ '%.2f' % (1 - i / 16.5) }}"/>{% endfor %}</svg>
+  <div class="brief">
+    <section><h2>The problem</h2>
+      <p>Fog, rain, snow and sand hide the edges that a camera needs to find cars and people, so detectors miss them.</p></section>
+    <section><h2>The idea</h2>
+      <p>WaveGate, a small module of 904 parameters, sits in front of YOLO11s. It splits the picture into frequency bands, strengthens the edges, and has a gate that is meant to open more in bad weather.</p></section>
+    <section><h2>The finding</h2>
+      <p><strong>In a fair test, the three models tie.</strong> On {{ '{:,}'.format(data.splits.rtts.images) }} real foggy photos, AdaFreq scores {{ '%.1f'|format(f.rtts.adafreq.mean) }} mAP50, the baseline {{ '%.1f'|format(f.rtts.baseline.mean) }} and Static Haar {{ '%.1f'|format(f.rtts.static_haar.mean) }}. Training again with another seed changes a score by more than that.</p>
+      <div id="tie"></div>
+      <p class="note">Dots: single runs, seeds 42, 43 and 44. Bar: mean. Shade: one standard deviation. <a href="/source/summary_mean_sd.csv">Source file</a></p></section>
+  </div>
+  <div class="row"><a class="button main" href="/demo">Start the demo</a><a class="button" href="/real">Try your own photo</a><a class="button" href="/results">See all results</a></div>
+</div>
+
+<section class="stack">
+  <h2>How WaveGate works</h2>
+  <p>The picture passes through this module before YOLO11s sees it. Two paths work on the same frequency bands: one makes an edge picture, the other decides how much of it to add.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="WaveGate diagram">
+  <svg class="diagram" viewBox="0 0 1180 340" role="img" aria-labelledby="wg-title"><title id="wg-title">The input goes through a Haar transform, then a refiner path and a gate path. Their results are multiplied and added back to the input before YOLO11s.</title>
+    <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    <rect x="10" y="125" width="130" height="80"/><text class="big" x="75" y="160">Input x</text><text class="dim" x="75" y="183">3 × 640 × 640</text>
+    <rect x="195" y="115" width="180" height="100"/><text class="big" x="285" y="146">Haar transform</text><text x="285" y="170">LL, LH, HL, HH</text><text class="dim" x="285" y="193">12 × 320 × 320, fixed</text>
+    <rect x="435" y="15" width="310" height="115"/><text class="big" x="590" y="45">Refiner</text><text x="590" y="70">conv 3×3, batch norm, SiLU, conv 1×1</text><text class="dim" x="590" y="93">3 × 320 × 320, then enlarged to 640</text><text class="dim" x="590" y="114">the edge picture E</text>
+    <rect class="hot" x="435" y="195" width="310" height="115"/><text class="big" x="590" y="225">Weather gate</text><text x="590" y="250">average, linear 16, ReLU, linear 1, sigmoid</text><text class="dim" x="590" y="273">one number per photo: alpha, from 0 to 1</text><text class="dim" x="590" y="294">Static Haar leaves this part out</text>
+    <rect x="815" y="115" width="140" height="100"/><text class="big" x="885" y="147">Multiply</text><text x="885" y="172">gamma · alpha · E</text><text class="dim" x="885" y="195">gamma is learned</text>
+    <rect x="1010" y="125" width="70" height="80"/><text class="big" x="1045" y="172">Add</text>
+    <text class="big" x="1147" y="160">YOLO</text><text class="big" x="1147" y="181">11s</text>
+    <path d="M140 165H193" marker-end="url(#arrow)"/><path d="M375 150H405V72H433" marker-end="url(#arrow)"/><path d="M375 180H405V252H433" marker-end="url(#arrow)"/>
+    <path d="M745 72H780V145H813" marker-end="url(#arrow)"/><path d="M745 252H780V185H813" marker-end="url(#arrow)"/><path d="M955 165H1008" marker-end="url(#arrow)"/><path d="M1080 165H1117" marker-end="url(#arrow)"/><path d="M75 205V328H1045V207" marker-end="url(#arrow)"/>
+  </svg></div>
+  <p class="note">Drawn from <code>models/wavelet_gate.py</code>: output = x + gamma · alpha · E.</p>
+</section>
+
+<section class="stack">
+  <h2>Why they tie</h2>
+  <p>We switched WaveGate off inside the trained models and scored them again. The score moved by {{ '%.2f'|format(f.gate_change) }} points at most. The module changes the picture by only {{ '%.2f'|format(f.change_low) }} to {{ '%.2f'|format(f.change_high) }}% on average, and its gate gives nearly the same value for fog, rain, sand and snow. The trained detector does its work without it.</p>
+  <div class="row"><a class="button" href="/questions">Answers to likely questions</a><a class="button" href="/results#gate">On and off scores</a></div>
+</section>
+{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='home.js') }}"></script>{% endblock %}
