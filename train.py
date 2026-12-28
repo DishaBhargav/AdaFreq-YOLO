@@ -2,12 +2,16 @@
 
   python train.py --model adafreq  --data data.yaml --out runs --name adafreq_100ep_seed42
   python train.py --model baseline --data data.yaml --out runs --name baseline_100ep_seed42
-  python train.py --resume runs/adafreq_100ep_seed42/weights/last.pt --data data.yaml
+  python train.py --resume runs/adafreq_100ep_seed42/weights/last.pt --data data.yaml --out runs --name adafreq_100ep_seed42_resumed
+
+With --name, a resumed run continues in a new copy of its folder and the interrupted run stays as it was.
+Without --name it continues in the folder where it was first started, even if last.pt was moved.
 """
 import argparse
 import ctypes
 import json
 import platform
+import shutil
 import sys
 from pathlib import Path
 
@@ -98,22 +102,28 @@ def main():
     p.add_argument("--resume", help="last.pt of an interrupted run")
     a = p.parse_args()
     keep_windows_awake()
+    target = Path(a.out).resolve() / a.name if a.name else None
+    if target and target.exists():
+        raise SystemExit(f"STOP: {target} already exists. Choose a new --name; nothing was overwritten")
 
     if a.resume:
         saved = torch.load(a.resume, map_location="cpu", weights_only=False)
         if saved.get("epoch", -1) < 0 or saved.get("optimizer") is None:
             raise SystemExit("STOP: this run already finished, so there is nothing to resume")
         kind = kind_of(saved.get("ema") or saved["model"])
-        yolo, kwargs = YOLO(a.resume), dict(resume=True, data=a.data, device=a.device)
+        kwargs = dict(resume=True, data=a.data, device=a.device)
+        if target:
+            last = Path(a.resume).resolve()
+            shutil.copytree(last.parent.parent, target)
+            a.resume = str(target / "weights" / last.name)
+            kwargs["save_dir"] = str(target)
+        yolo = YOLO(a.resume)
     else:
         if not a.model or not a.name:
             p.error("--model and --name are required for a new run")
-        out = Path(a.out).resolve()
-        if (out / a.name).exists():
-            raise SystemExit(f"STOP: {out / a.name} already exists. Choose a new --name; nothing was overwritten")
         kind, yolo = a.model, YOLO(a.weights)
         kwargs = {**SETTINGS, "imgsz": a.imgsz, "fraction": a.fraction, "workers": a.workers, "data": a.data, "epochs": a.epochs,
-                  "seed": a.seed, "device": a.device, "project": str(out), "name": a.name, "exist_ok": False}
+                  "seed": a.seed, "device": a.device, "project": str(target.parent), "name": a.name, "exist_ok": False}
 
     base = MODELS[kind][0]
     trainer = type(base.__name__, (base,), {"kind": kind, "expected_images": tuple(a.expect) if a.expect else None})

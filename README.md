@@ -115,9 +115,9 @@ python train.py --model adafreq --data configs/weather_data.yaml --epochs 100 --
 
 If a run was interrupted, continue it with its `last.pt`:
 ```
-python train.py --resume ../runs/adafreq_seed42_new/weights/last.pt --data configs/weather_data.yaml
+python train.py --resume ../runs/adafreq_seed42_new/weights/last.pt --data configs/weather_data.yaml --out ../runs --name adafreq_seed42_resumed
 ```
-The run continues in its own folder.
+This copies the interrupted run to the new folder and goes on there, so the first folder stays as it was. Without `--name` it goes on in the folder where it was started, even if you moved `last.pt`. If the run was stopped in the middle of saving, `results.csv` can list one epoch twice. A finished run cannot be resumed.
 
 ### Problems we met
 | Problem | What to do |
