@@ -1,0 +1,28 @@
+a0 files: xml 4322 labels 4322 images 4322 same names True
+a class 3 rows 1232 | images with a different count 0 | extra 0 | largest coordinate gap px 0.0012
+b XML boxes outside the image or empty: 5
+    ('AM_Bing_211', 'person', [463.0, 125.0, 479.0, 255.0], (478.0, 270.0))
+    ('GSGL_Bing_349', 'car', [417.0, 195.0, 599.0, 316.0], (600.0, 315.0))
+    ('hv2_10', 'car', [1063.0, 185.0, 1098.0, 203.0], (980.0, 650.0))
+    ('hv2_16', 'car', [1050.0, 215.0, 1094.0, 236.0], (977.0, 652.0))
+    ('hv3_82', 'car', [714.0, 265.0, 848.0, 326.0], (846.0, 480.0))
+b XML boxes without a label row: 5
+    ('AM_Bing_211', 'person', [463.0, 125.0, 479.0, 255.0], (478.0, 270.0))
+    ('GSGL_Bing_349', 'car', [417.0, 195.0, 599.0, 316.0], (600.0, 315.0))
+    ('hv2_10', 'car', [1063.0, 185.0, 1098.0, 203.0], (980.0, 650.0))
+    ('hv2_16', 'car', [1050.0, 215.0, 1094.0, 236.0], (977.0, 652.0))
+    ('hv3_82', 'car', [714.0, 265.0, 848.0, 326.0], (846.0, 480.0))
+c label files whose other rows differ from rtts_test: 0 | not appended after them: 0
+d rows = label id, columns = XML class
+                   person    bicycle        car  motorbike        bus       none
+0 person            11365          0          0          0          0          0
+1 bicycle               0        698          0          0          0          0
+2 car                   0          0      25313          0          0          0
+3 motorcycle            0          0          0       1232          0          0
+4 bus_truck             0          0          0          0       2590          0
+  boxes with an identical twin of another class: 0
+e images whose real size differs from the XML: 4 [('JL_Baidu_146', 550.0, 352.0, (531, 352)), ('MLS_Bing_517', 644.0, 435.0, (624, 418)), ('SGP_Google_024', 980.0, 552.0, (962, 552)), ('hv3_106', 854.0, 480.0, (842, 480))]
+g train 821 images, byte-identical to an RTTS image: 0
+g val 206 images, byte-identical to an RTTS image: 0
+f images with motorcycles 645 | sampled ['SFC_Google_305', 'SJZ_Baidu_286', 'BD_Google_397', 'HF_Google_337', 'XR_Baidu_016', 'TS_Google_519', 'SH_Google_411', 'LSJ_Baidu_1140', 'TS_Baidu_504', 'NY_Bing_048', 'YD_Baidu_059', 'HEB_Google_315']
+sheet results\label_check\motorcycle_contact_sheet.jpg
