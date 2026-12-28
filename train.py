@@ -1,0 +1,115 @@
+"""Train AdaFreq-YOLO or the plain YOLO11s baseline with identical settings.
+
+  python train.py --model adafreq  --data data.yaml --out runs --name adafreq_100ep_seed42
+  python train.py --model baseline --data data.yaml --out runs --name baseline_100ep_seed42
+  python train.py --resume runs/adafreq_100ep_seed42/weights/last.pt --data data.yaml
+"""
+import argparse
+import ctypes
+import json
+import platform
+import sys
+from pathlib import Path
+
+import torch
+import ultralytics
+from ultralytics import YOLO
+from ultralytics.models.yolo.detect import DetectionTrainer
+
+from models.adafreq_trainer import AdaFreqDetectionTrainer
+
+SETTINGS = dict(
+    imgsz=640, batch=8, optimizer="AdamW", lr0=0.001, lrf=0.01, momentum=0.937,
+    weight_decay=0.0005, warmup_epochs=3, patience=20, close_mosaic=10,
+    amp=False, deterministic=True, workers=2, fraction=1.0,
+)
+
+
+def gate_of(model):
+    return getattr(model.model[0], "wave_gate", None)
+
+
+def check_setup(trainer):
+    """Stop before the first epoch if the run is not what was asked for."""
+    n_train = len(trainer.train_loader.dataset)
+    n_val = len(trainer.test_loader.dataset)
+    gate = gate_of(trainer.model)
+    print(f"CHECK images: train {n_train}, val {n_val}")
+    print(f"CHECK optimizer: {type(trainer.optimizer).__name__}, lr0 {trainer.args.lr0}, "
+          f"momentum {trainer.args.momentum}, batch {trainer.args.batch}, seed {trainer.args.seed}, amp {trainer.amp}")
+    if trainer.expected_images and (n_train, n_val) != trainer.expected_images:
+        raise SystemExit(f"STOP: expected {trainer.expected_images} train/val images, found {(n_train, n_val)}")
+    if isinstance(trainer, AdaFreqDetectionTrainer):
+        if gate is None:
+            raise SystemExit("STOP: WaveGate is missing from the model")
+        optimised = {id(p) for g in trainer.optimizer.param_groups for p in g["params"]}
+        if any(id(p) not in optimised for p in gate.parameters()):
+            raise SystemExit("STOP: WaveGate is not in the optimizer")
+        print(f"CHECK WaveGate: {sum(p.numel() for p in gate.parameters())} parameters, gamma {gate.gamma.item():.5f}")
+    elif gate is not None:
+        raise SystemExit("STOP: the baseline model contains a WaveGate")
+
+
+def keep_windows_awake():
+    """Stop idle sleep while this process runs. It changes no Windows setting."""
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+
+
+def write_record(trainer):
+    record = dict(
+        ultralytics=ultralytics.__version__, torch=torch.__version__, python=platform.python_version(),
+        cuda=torch.version.cuda, gpu=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+        args={k: str(v) for k, v in vars(trainer.args).items()},
+    )
+    (Path(trainer.save_dir) / f"environment_from_epoch_{trainer.start_epoch + 1}.json").write_text(json.dumps(record, indent=2))
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", choices=("adafreq", "baseline"))
+    p.add_argument("--data", required=True)
+    p.add_argument("--weights", default="yolo11s.pt")
+    p.add_argument("--out", default="runs")
+    p.add_argument("--name")
+    p.add_argument("--epochs", type=int, default=100)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--device", default="0")
+    p.add_argument("--imgsz", type=int, default=SETTINGS["imgsz"])
+    p.add_argument("--fraction", type=float, default=1.0)
+    p.add_argument("--expect", type=int, nargs=2, metavar=("TRAIN", "VAL"), help="stop unless the image counts match")
+    p.add_argument("--resume", help="last.pt of an interrupted run")
+    a = p.parse_args()
+    keep_windows_awake()
+
+    if a.resume:
+        saved = torch.load(a.resume, map_location="cpu", weights_only=False)
+        if saved.get("epoch", -1) < 0 or saved.get("optimizer") is None:
+            raise SystemExit("STOP: this run already finished, so there is nothing to resume")
+        is_adafreq = gate_of(saved.get("ema") or saved["model"]) is not None
+        yolo, kwargs = YOLO(a.resume), dict(resume=True, data=a.data, device=a.device)
+    else:
+        if not a.model or not a.name:
+            p.error("--model and --name are required for a new run")
+        out = Path(a.out).resolve()
+        if (out / a.name).exists():
+            raise SystemExit(f"STOP: {out / a.name} already exists. Choose a new --name; nothing was overwritten")
+        is_adafreq, yolo = a.model == "adafreq", YOLO(a.weights)
+        kwargs = {**SETTINGS, "imgsz": a.imgsz, "fraction": a.fraction, "data": a.data, "epochs": a.epochs,
+                  "seed": a.seed, "device": a.device, "project": str(out), "name": a.name, "exist_ok": False}
+
+    base = AdaFreqDetectionTrainer if is_adafreq else DetectionTrainer
+    trainer = type(base.__name__, (base,), {"expected_images": tuple(a.expect) if a.expect else None})
+    yolo.add_callback("on_train_start", check_setup)
+    yolo.add_callback("on_train_start", write_record)
+    yolo.train(trainer=trainer, **kwargs)
+
+    best = YOLO(str(yolo.trainer.best))
+    gate = gate_of(best.model)
+    if is_adafreq and gate is None:
+        raise SystemExit("STOP: best.pt has no WaveGate")
+    print("DONE", yolo.trainer.best, f"| WaveGate gamma {gate.gamma.item():.5f}" if gate is not None else "| plain YOLO11s")
+
+
+if __name__ == "__main__":
+    main()
