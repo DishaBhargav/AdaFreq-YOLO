@@ -180,7 +180,7 @@ details > div { display: grid; gap: 0.7rem; padding: 0.8rem 0 0.4rem; }
 .tall thead th { position: sticky; top: 0; background: var(--ground); }
 tr.kept td { font-weight: 600; }
 .tall tr:hover, .tall tr:focus { background: var(--wash); }
-.gpu { font-variant-numeric: tabular-nums; }
+.gpu { font-variant-numeric: tabular-nums; max-width: none; }
 .s-gpu { --c: var(--ink); }
 
 @media (max-width: 68rem) {

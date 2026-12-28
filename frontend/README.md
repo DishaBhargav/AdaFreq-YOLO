@@ -31,13 +31,13 @@ python -m frontend.build_demo --dataset path/to/unified_weather --weights path/t
 |---|---|
 | Overview | The question, the finding and how WaveGate works |
 | Demo | Saved results of the three models on 12 photos, step by step |
-| Real | The three models on your own photo, with a score slider, class filter and comparison |
+| Real | The three models on your own photos, with a score slider, class filter, comparison, downloads, and a behind-the-scenes view with live GPU readings, step times and how boxes are chosen |
 | Real data | What is in DAWN and RTTS, the restored motorcycles, and a photo browser |
-| Results | Every score of every run, training curves, WaveGate on and off |
+| Results | Every score of every run, training curves, a replay of each training run with the logged GPU use, WaveGate on and off |
 | Questions | Short answers to likely questions |
 | About | Exact settings |
 
-Scores on the pages are read from `experiments_rtts/`, and counts from `frontend/data_summary.json`, which `python -m frontend.build_data_summary` writes from the dataset files.
+Scores on the pages are read from `experiments_rtts/`, and counts from `frontend/data_summary.json`, which `python -m frontend.build_data_summary` writes from the dataset files. `python -m frontend.build_gpu_log` cuts the GPU log of the training day into `experiments_rtts/gpu_log.csv`.
 
 ## Tests
 ```

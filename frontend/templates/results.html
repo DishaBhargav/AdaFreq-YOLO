@@ -28,6 +28,16 @@
   <details><summary>Best epoch of every run</summary><div><div class="scroll" id="runs"></div></div></details>
   <p class="note">Score on DAWN validation after each epoch. A run stops when 20 epochs bring no improvement. Source files: <span id="sources"></span></p>
 </section>
+<section class="stack" id="replay">
+  <h2>Replay a training run</h2>
+  <div class="row"><label>Run <select id="which">{% for m, label in models.items() %}{% for s in seeds %}<option value="{{ m }}_100ep_seed{{ s }}"{% if m == 'adafreq' and s == 44 %} selected{% endif %}>{{ label }}, seed {{ s }}</option>{% endfor %}{% endfor %}</select></label>
+    <button class="main" type="button" id="play">Play</button>
+    <div class="control"><label for="epoch">Epoch</label><input type="range" id="epoch" min="1" value="1"></div></div>
+  <p id="now" aria-live="off"></p>
+  <div class="two"><div class="stack"><h3>Score on DAWN validation</h3><div id="replayscore"></div></div>
+    <div class="stack"><h3>GPU busy</h3><div id="replaygpu"></div></div></div>
+  <p class="note">Recorded on the training day and played faster than it happened. The GPU was read every 30 seconds. Logging began after the first runs, so some runs have no readings or miss their start. Epochs and readings are matched by the time since the run began, to within about a minute. <a href="/source/gpu_log.csv">GPU readings</a> · <a href="/source/runs_index.csv">List of runs</a></p>
+</section>
 <section class="stack" id="gate">
   <h2>WaveGate on and off</h2>
   <p>We took the trained AdaFreq models, set gamma to 0 so that WaveGate does nothing, and scored them on corrected RTTS again. The largest change in mAP50 is {{ '%.2f'|format(f.gate_change) }} points.</p>

@@ -225,3 +225,11 @@ def test_works_on_the_cpu():
     c = create_app(WEIGHTS, "cpu").test_client()
     r = c.post("/api/behind", data={"model": "adafreq", "seed": "42", "sample": f"demo/{demo()['photos'][0]['file']}"}).json
     assert r["device"] == "cpu" and r["device_name"] == "CPU" and r["detections"]
+
+
+def test_gpu_log_is_shown_as_recorded(client):
+    source = list(csv.DictReader(open(result_files.FOLDER / "gpu_log.csv", encoding="utf-8")))
+    got = client.get("/api/results").json["gpu"]
+    assert sum(len(v) for v in got.values()) == len(source) == 308
+    assert "adafreq_100ep_seed42" not in got  # not logged, and not filled in
+    assert [r["busy"] for v in got.values() for r in v] == [float(r["utilisation_pct"]) for r in source]

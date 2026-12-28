@@ -30,12 +30,15 @@ def results(folder=FOLDER):
         for s in SEEDS:
             c = rows(folder / "training_runs" / run_name(m, s) / "results.csv")
             if c:
-                curves[run_name(m, s)] = [dict(epoch=int(r["epoch"]), mAP50=100 * float(r["metrics/mAP50(B)"]), mAP50_95=100 * float(r["metrics/mAP50-95(B)"])) for r in c]
+                curves[run_name(m, s)] = [dict(epoch=int(r["epoch"]), minute=round(float(r["time"]) / 60, 2), mAP50=100 * float(r["metrics/mAP50(B)"]), mAP50_95=100 * float(r["metrics/mAP50-95(B)"])) for r in c]
     gate = [dict(seed=int(r["seed"]), gate=r["gate"], gamma=float(r["trained_gamma"]), mAP50=100 * float(r["mAP50"]), mAP50_95=100 * float(r["mAP50_95"]))
             for r in rows(folder / "wavegate_off" / "wavegate_off_results.csv") if r["class"] == "mean"]
     alpha = [number(r, {"images", "gamma", "alpha_mean", "alpha_sd", "alpha_min", "alpha_max", "mean_abs_input_change"}) for r in rows(folder / "wavegate_analysis" / "summary.csv")]
+    gpu = {}
+    for r in rows(folder / "gpu_log.csv"):
+        gpu.setdefault(r["run"], []).append(dict(minute=float(r["minute"]), busy=float(r["utilisation_pct"]), memory=float(r["memory_used_mib"]) / 1024, temperature=float(r["temperature_c"]), power=float(r["power_w"])))
     have = {r["model"] for r in summary}
-    return dict(models=[dict(key=k, label=v, pending=k not in have) for k, v in MODELS.items()], seeds=list(SEEDS), summary=summary, curves=curves, gate=gate, alpha=alpha)
+    return dict(models=[dict(key=k, label=v, pending=k not in have) for k, v in MODELS.items()], seeds=list(SEEDS), summary=summary, curves=curves, gate=gate, alpha=alpha, gpu=gpu)
 
 
 def settings(folder=FOLDER):

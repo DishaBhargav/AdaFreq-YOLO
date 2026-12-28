@@ -411,3 +411,31 @@ def test_several_photos_pictures_and_csv(page, url, shots):
     from PIL import Image
     assert Image.open(d.value.path()).size == Image.open(files[0]).size
     d.value.save_as(shots / "saved-picture.png")
+
+
+def test_training_replay(page, url, shots):
+    page.goto(url + "/results")
+    now = page.locator("#now")
+    for run in page.locator("#which option").all():
+        name = run.get_attribute("value")
+        page.locator("#which").select_option(name)
+        rows = list(csv.DictReader(open(result_files.FOLDER / "training_runs" / name / "results.csv", encoding="utf-8")))
+        expect(now).to_contain_text(f"Epoch {len(rows)} of {len(rows)}")
+        page.locator("#epoch").fill("10")
+        expect(now).to_contain_text(f"mAP50 {100 * float(rows[9]['metrics/mAP50(B)']):.2f},")
+    page.locator("#which").select_option("adafreq_100ep_seed42")
+    expect(page.locator("#replaygpu")).to_contain_text("was not logged")
+    page.locator("#which").select_option("baseline_100ep_seed43")
+    page.locator("#epoch").fill("3")
+    expect(now).to_contain_text("no GPU reading")
+    page.locator("#which").select_option("adafreq_100ep_seed44")
+    page.locator("#replay").screenshot(path=str(shots / "results-replay.png"))
+    page.locator("#play").click()
+    page.wait_for_timeout(700)
+    page.locator("#play").click()  # pause
+    held = now.inner_text()
+    page.wait_for_timeout(500)
+    assert now.inner_text() == held and "Epoch 100 of" not in held
+    page.locator("#play").click()
+    expect(now).to_contain_text("Epoch 100 of 100", timeout=20000)
+    expect(page.locator("#play")).to_have_text("Play")

@@ -37,11 +37,52 @@ const seeds = $("seed").querySelectorAll("button");
 for (const b of seeds) b.addEventListener("click", () => { seed = +b.dataset.value; pick(seeds, seed); curves(); });
 $("scoring").addEventListener("change", scores);
 
+// ---- replay of one run
+let timer = null;
+const stop = () => { clearInterval(timer); timer = null; $("play").textContent = "Play"; };
+function replay() {
+  const run = $("which").value, key = run.split("_100ep")[0], curve = data.curves[run] || [], readings = data.gpu[run] || [], at = +$("epoch").value;
+  const e = curve[at - 1], end = curve.at(-1);
+  if (!e) return;
+  const near = readings.reduce((a, g) => (!a || Math.abs(g.minute - e.minute) < Math.abs(a.minute - e.minute) ? g : a), null);
+  const gpu = near && Math.abs(near.minute - e.minute) < 1 ? `GPU ${near.busy.toFixed(0)}% busy, ${near.memory.toFixed(1)} GB in use, ${near.temperature.toFixed(0)} °C, ${near.power.toFixed(0)} W` : "no GPU reading at this time";
+  $("now").textContent = `Epoch ${at} of ${curve.length}, minute ${e.minute.toFixed(1)}: mAP50 ${f2(e.mAP50)}, mAP50-95 ${f2(e.mAP50_95)}; ${gpu}.`;
+  $("replayscore").replaceChildren(lineChart([{ key, label: "mAP50", points: curve.map((p) => ({ x: p.epoch, y: p.mAP50 })) }], { yLabel: "mAP50", until: at, yMin: 0 }));
+  if (!readings.length) { $("replaygpu").replaceChildren(h("p", {}, "The GPU was not logged during this run.")); return; }
+  const points = [{ x: 0, y: null }];
+  for (const g of readings) {
+    if (g.minute - points.at(-1).x > 1.5) points.push({ x: (g.minute + points.at(-1).x) / 2, y: null }); // a hole in the log stays a hole
+    points.push({ x: g.minute, y: g.busy });
+  }
+  if (end.minute > points.at(-1).x) points.push({ x: end.minute, y: null });
+  $("replaygpu").replaceChildren(lineChart([{ key, label: "GPU busy", points }], { yLabel: "percent busy", xLabel: "minutes", digits: 0, until: e.minute, yMin: 0, yMax: 100 }));
+}
+function chooseRun() {
+  stop();
+  $("epoch").max = (data.curves[$("which").value] || [1]).length;
+  $("epoch").value = $("epoch").max;
+  replay();
+}
+$("which").addEventListener("change", chooseRun);
+$("epoch").addEventListener("input", () => { stop(); replay(); });
+$("play").addEventListener("click", () => {
+  if (timer) { stop(); return; }
+  if ($("epoch").value === $("epoch").max) $("epoch").value = 1;
+  $("play").textContent = "Pause";
+  replay();
+  timer = setInterval(() => {
+    $("epoch").value = +$("epoch").value + 1;
+    replay();
+    if ($("epoch").value === $("epoch").max) stop();
+  }, 120);
+});
+
 try {
   data = await api("/api/results");
   $("legend").append(legend(data.models));
   scores();
   curves();
+  chooseRun();
   const runs = Object.entries(data.curves);
   $("runs").append(table(["Run", "Epochs run", "Best epoch", "Best mAP50-95", "mAP50 there"], runs.map(([k, c]) => {
     const best = c.reduce((a, b) => (b.mAP50_95 > a.mAP50_95 ? b : a));

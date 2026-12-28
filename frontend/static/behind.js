@@ -8,11 +8,11 @@ const why = (c) => (c.kept ? `Kept as box ${c.number}` : c.reason === "duplicate
 function logText(r) {
   let at = 0;
   const lines = r.steps.map((q) => {
-    const line = `${at.toFixed(2).padStart(9)} ms  ${q.name.padEnd(20)} ${short(q.ms).padStart(8)} ms  ${q.where.padEnd(11)} ${q.shape}`;
+    const line = `${at.toFixed(2).padStart(9)} ms  ${q.name.padEnd(20)} ${short(q.ms).padStart(8)} ms  ${q.where.padEnd(12)} ${q.shape}`;
     at += q.ms;
     return line;
   });
-  return [`${MODELS[r.model]}, seed ${r.seed}, on ${r.device_name}`, "  started  step                     took  on          output", ...lines, `${at.toFixed(2).padStart(9)} ms  done`].join("\n");
+  return [`${MODELS[r.model]}, seed ${r.seed}, on ${r.device_name}`, "  started  step                     took  on           output", ...lines, `${at.toFixed(2).padStart(9)} ms  done`].join("\n");
 }
 
 export function showBehind(root, r, photoUrl) {
