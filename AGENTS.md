@@ -79,5 +79,5 @@ python -m pytest frontend/tests
 - [ ] Ananya's PyTorch, CUDA and GPU versions, so that the paper can state them. Ask the team.
 - [ ] A fair speed benchmark: same computer, same settings, warm-up, several repeats, all three models. The FPS numbers in the README are preliminary, and times in the web app are not a benchmark.
 - [ ] Figures for the paper. The release has confusion matrices, precision-recall and F1 curves on DAWN validation for every run (`models/<run>/`). The same figures for RTTS were made but are not in the repository or the release; `evaluation/evaluate_rtts.py` makes them again.
-- [ ] Setup on Linux and Google Colab. Only Windows 11 with an NVIDIA GPU was tried.
+- [ ] Setup on Linux and Google Colab. Only one Windows 11 laptop with an NVIDIA GPU was tried, not yet a second computer.
 - [ ] Before anything goes public: check the licence of the 12 small RTTS photos in the release (`results/main_experiment/label_check/motorcycle_contact_sheet.jpg`), or make a release without them.

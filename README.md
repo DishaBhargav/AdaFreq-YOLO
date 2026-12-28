@@ -35,7 +35,7 @@ The differences are smaller than the spread between seeds. Switching WaveGate of
 No installation needed: open `experiments_rtts/README.md`. For charts, run the web app below.
 
 ### Set up
-Tested on Windows 11 with Python 3.11 and an NVIDIA GPU. The Linux lines are **not tested**, and neither is Google Colab.
+Tested with a fresh installation on one Windows 11 laptop with Python 3.11 and an NVIDIA GPU, not yet on a second computer. The Linux lines are **not tested**, and neither is Google Colab.
 
 1. Get the code. The repository is private, so your GitHub account needs access.
    ```

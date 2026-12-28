@@ -34,7 +34,7 @@ def summary():
 
 class Dataset:
     def __init__(self, folder):
-        self.folder, self.index = Path(folder) if folder else None, {}
+        self.folder, self.index = Path(folder).resolve() if folder else None, {}
 
     def present(self, split):
         return bool(self.folder) and (self.folder / SPLITS[split][1]).is_dir()

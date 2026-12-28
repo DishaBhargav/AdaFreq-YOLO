@@ -65,7 +65,7 @@ def create_app(weights=None, device=None, demo=None, dataset=None):
     app.config.update(MAX_CONTENT_LENGTH=MAX_BYTES + 64 * 1024, JSON_SORT_KEYS=False)
     app.json.sort_keys = False
     detector = app.detector = Detector(weights or os.environ.get("ADAFREQ_WEIGHTS") or HERE / "weights", device or os.environ.get("ADAFREQ_DEVICE", "auto"))
-    demo = Path(demo or HERE / "demo_data")
+    demo = Path(demo or HERE / "demo_data").resolve()
     photos = data_files.Dataset(dataset or os.environ.get("ADAFREQ_DATA"))
 
     def demo_data():

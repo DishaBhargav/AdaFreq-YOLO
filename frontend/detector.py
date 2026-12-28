@@ -34,7 +34,7 @@ def expected_sha(run):
 
 class Detector:
     def __init__(self, weights, device="auto"):
-        self.weights, self.asked, self.device = Path(weights), device, None
+        self.weights, self.asked, self.device = Path(weights).resolve(), device, None
         self.loaded, self.lock = {}, threading.Lock()
 
     def path(self, model, seed):
