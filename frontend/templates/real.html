@@ -11,14 +11,17 @@
   <p>The Demo, Results and other pages work without them.</p>
 </div>
 <section class="drop" id="drop" aria-label="Choose a photo">
-  <div class="row"><label for="file"><strong>Choose a photo</strong> or drop one here</label><input type="file" id="file" accept=".jpg,.jpeg,.png,.webp,.bmp"></div>
-  <p class="note">JPG, PNG, WebP or BMP, up to 15 MB.</p>
+  <div class="row"><label for="file"><strong>Choose photos</strong> or drop them here</label><input type="file" id="file" multiple accept=".jpg,.jpeg,.png,.webp,.bmp"></div>
+  <p class="note">JPG, PNG, WebP or BMP, up to 15 MB each.</p>
+  <div class="thumbs" id="mine" role="group" aria-label="Your photos" hidden></div>
   <div id="sampling" class="stack" hidden><p>Or use one of the demo photos:</p><div class="thumbs" id="samples" role="group" aria-label="Demo photos"></div></div>
 </section>
 <section class="stack" aria-label="Controls">
   <div class="row">
     <div class="group" id="seeds" role="group" aria-label="Seed"><span>Seed</span>{% for s in seeds %}<button type="button" data-value="{{ s }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ s }}</button>{% endfor %}</div>
     <button class="main" id="run" type="button" disabled>Run all three models</button>
+    <button id="runall" type="button" hidden disabled>Run all photos</button>
+    <button id="csv" type="button" disabled>Download boxes (CSV)</button>
     <span id="state" aria-live="polite"></span>
   </div>
   <p class="error" id="problem" role="alert"></p>
@@ -27,7 +30,7 @@
     <div class="group" id="classes" role="group" aria-label="Classes shown"></div>
     <button id="truth" type="button" aria-pressed="false" hidden>Labelled boxes</button>
   </div>
-  <p class="note">The slider and the class buttons filter the boxes already found; the models do not run again. Each seed is a separate training run of the same model.</p>
+  <p class="note">The slider and the class buttons filter the boxes already found; the models do not run again. The CSV has the boxes shown for every photo you have run. Each seed is a separate training run of the same model.</p>
 </section>
 <section class="trio" id="trio" aria-label="Results of the three models"></section>
 <section class="stack" id="compare" hidden>
@@ -43,5 +46,15 @@
   <div><button id="rungate" type="button" disabled>Show the WaveGate step</button></div>
   <div id="gateout" class="stack" aria-live="polite"></div>
 </section>
+<details id="behind"><summary>Behind the scenes</summary><div>
+  <p>Watch the GPU, and see step by step how one model gets from pixels to boxes.</p>
+  <h3>The GPU right now</h3>
+  <div id="gpu" class="stack"></div>
+  <p class="note">Read from the driver once a second while this part is open. It covers every program on the computer. One photo takes only milliseconds, so it hardly shows; the 10-second button makes it visible.</p>
+  <div class="row"><label>Model <select id="which">{% for k, v in models.items() %}<option value="{{ k }}"{% if k == 'adafreq' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <button class="main" id="runbehind" type="button" disabled>Run and measure</button><button id="work" type="button" disabled>Keep running for 10 seconds</button></div>
+  <div id="workout" aria-live="polite"></div>
+  <div id="behindout" class="stack"></div>
+</div></details>
 {% endblock %}
 {% block script %}<script type="module" src="{{ url_for('static', filename='real.js') }}"></script>{% endblock %}

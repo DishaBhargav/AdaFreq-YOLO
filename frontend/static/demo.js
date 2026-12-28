@@ -1,9 +1,10 @@
 // The guided demo: photo, then each model in turn. Works from saved results; "Run live" replaces them with a fresh run.
+import { showBehind } from "./behind.js";
 import { $, api, counted, h, MODELS, pick, stage } from "./lib.js";
 
 const STEPS = ["photo", "baseline", "adafreq", "static_haar"], SHOWN = 0.25;
 const ORDER = { photo: "Photo", baseline: "Baseline", adafreq: "AdaFreq", static_haar: "Static Haar" };
-let data, photo, view, step = 0, truth = false, timer = null, live = {};
+let data, photo, view, step = 0, truth = false, timer = null, live = {}, inside = "adafreq";
 
 const button = (value, text, click) => h("button", { type: "button", "data-value": value, onclick: click }, text);
 const found = (model) => (live[photo.file]?.[model] || photo.results[model]);
@@ -41,6 +42,16 @@ function choosePhoto(p) {
   $("frame").replaceChildren(view.root);
   pick($("photos").children, p.file);
   draw();
+  behind();
+}
+async function behind() {
+  if (!$("behind").open) return;
+  const p = photo, model = inside;
+  pick($("which").children, model);
+  try {
+    const saved = await api(`/api/demo-behind/${encodeURIComponent(p.file)}`);
+    if (p === photo && model === inside) showBehind($("behindout"), saved[model], `/demo-image/${encodeURIComponent(p.file)}`);
+  } catch { $("behindout").replaceChildren(h("p", { class: "error" }, "This demo has no saved record. Build the demo again.")); }
 }
 function chooseWeather(w) {
   const photos = data.photos.filter((p) => p.weather === w);
@@ -83,6 +94,8 @@ $("back").addEventListener("click", () => { stop(); go(step - 1); });
 $("next").addEventListener("click", () => { stop(); go(step + 1); });
 $("truth").addEventListener("click", () => { truth = !truth; $("truth").setAttribute("aria-pressed", String(truth)); draw(); });
 $("live").addEventListener("click", runLive);
+$("behind").addEventListener("toggle", behind);
+for (const b of $("which").children) b.addEventListener("click", () => { inside = b.dataset.value; behind(); });
 const full = () => (document.fullscreenElement ? document.exitFullscreen() : $("show").requestFullscreen());
 $("full").addEventListener("click", full);
 document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });

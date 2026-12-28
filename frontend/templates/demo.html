@@ -25,6 +25,11 @@
     </div>
   </section>
   <p><strong>A single photo does not show which model is better.</strong> These photos were picked by a fixed random rule, not by score: 3 per weather type from the DAWN validation set, seed 0, without photos that are also in training. The <a href="/results">Results page</a> has the scores over all photos.</p>
+  <details id="behind"><summary>Behind the scenes</summary><div>
+    <p>A saved record of this photo going through one model, from pixels to boxes.</p>
+    <div class="group" id="which" role="group" aria-label="Model">{% for k, v in models.items() %}<button type="button" data-value="{{ k }}">{{ v }}</button>{% endfor %}</div>
+    <div id="behindout" class="stack"></div>
+  </div></details>
 </div>
 {% endblock %}
 {% block script %}<script type="module" src="{{ url_for('static', filename='demo.js') }}"></script>{% endblock %}

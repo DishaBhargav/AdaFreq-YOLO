@@ -56,10 +56,10 @@ export function dotPlot(rows, title, models) {
 }
 
 // series: [{ key, label, points: [{ x, y }] }]; y is null where there is no reading
-export function lineChart(series, { yLabel, xLabel = "epoch", digits = 1, yMin = null, until = null }) {
+export function lineChart(series, { yLabel, xLabel = "epoch", digits = 1, yMin = null, yMax = null, until = null }) {
   const W = 760, H = 320, left = 52, right = 16, top = 12, bottom = 48;
   const pts = series.flatMap((q) => q.points), xs = [...new Set(pts.map((p) => p.x))].sort((a, b) => a - b), ys = pts.map((p) => p.y).filter((v) => v != null);
-  const x0 = xs[0], x1 = xs.at(-1), lo = yMin ?? Math.min(...ys), hi = Math.max(...ys) * 1.05;
+  const x0 = xs[0], x1 = xs.at(-1), lo = yMin ?? Math.min(...ys), hi = yMax ?? Math.max(...ys) * 1.05;
   const X = (v) => left + ((v - x0) / (x1 - x0 || 1)) * (W - left - right), Y = (v) => H - bottom - ((v - lo) / (hi - lo || 1)) * (H - top - bottom);
   const svg = s("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${yLabel} by ${xLabel}: ${series.map((q) => q.label).join(", ")}` });
   for (const t of ticks(lo, hi)) {

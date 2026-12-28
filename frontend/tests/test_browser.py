@@ -326,3 +326,88 @@ def test_keyboard_reaches_the_controls(page, url):
         page.keyboard.press("Tab")
         seen.add(page.evaluate("document.activeElement.id || document.activeElement.dataset.value || document.activeElement.textContent"))
     assert {"theme", "fog", "baseline", "run", "next", "truth", "live", "full"} <= seen
+
+
+def test_behind_the_scenes_live(page, url, shots):
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if r.url.endswith("/api/gpu") else None)
+    sample(page, url)
+    page.wait_for_timeout(1500)
+    assert not asked, "the GPU must not be read while the panel is closed"
+    page.locator("#behind summary").click()
+    expect(page.locator("#gpu svg")).to_be_visible(timeout=15000)
+    for model in MODELS:
+        page.locator("#which").select_option(model)
+        page.locator("#runbehind").click()
+        expect(page.locator("#behindout pre")).to_contain_text(MODELS[model], timeout=RUN)
+        steps = page.locator("#behindout .step")
+        assert steps.count() == (7 if model == "baseline" else 8)
+        for s in steps.all():
+            s.click()
+            assert pressed(s)
+        expect(page.locator("#behindout .frame .found rect.box").first).to_be_visible()
+    rows, chosen = page.locator("#behindout tbody tr"), page.locator("#behindout .group button")
+    total = rows.count()
+    chosen.filter(has_text="Kept").click()
+    kept = rows.count()
+    chosen.filter(has_text="Dropped").click()
+    assert rows.count() + kept == total and kept > 0
+    rows.first.hover()
+    expect(page.locator("#behindout .two .hot")).to_have_count(1)
+    page.locator("#behindout .play").click()
+    expect(steps.last).to_have_attribute("aria-pressed", "true", timeout=20000)
+    with page.expect_download() as d:
+        page.locator("#behindout .json").click()
+    record = json.loads(open(d.value.path(), encoding="utf-8").read())
+    assert record["counts"]["candidates"] == total and "maps" not in record
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.locator("#behindout .copy").click()
+    expect(page.locator("#behindout [role=status]")).to_have_text("Copied.")
+    assert json.loads(page.evaluate("navigator.clipboard.readText()")) == record
+    page.screenshot(path=str(shots / "real-behind.png"), full_page=True)
+    page.locator("#behind summary").click()
+    page.wait_for_timeout(500)
+    count = len(asked)
+    page.wait_for_timeout(2500)
+    assert len(asked) == count
+
+
+def test_keep_running_for_ten_seconds(page, url, shots):
+    sample(page, url)
+    page.locator("#behind summary").click()
+    page.locator("#work").click()
+    expect(page.locator("#workout")).to_contain_text("times in 10 seconds", timeout=60000)
+    page.locator("#behind").screenshot(path=str(shots / "real-gpu.png"))
+
+
+def test_behind_the_scenes_in_the_demo(page, url):
+    page.goto(url + "/demo")
+    page.locator("#behind summary").click()
+    for model in MODELS:
+        page.locator(f'#which button[data-value="{model}"]').click()
+        expect(page.locator("#behindout pre")).to_contain_text(MODELS[model])
+    page.locator("#photos button").nth(1).click()
+    expect(page.locator("#behindout .stage img").first).to_have_attribute("src", page.locator("#photos img").nth(1).get_attribute("src"))
+
+
+def test_several_photos_pictures_and_csv(page, url, shots):
+    files = sorted((HERE / "demo_data/images").iterdir())[:3]
+    page.goto(url + "/real")
+    page.set_input_files("#file", [str(f) for f in files])
+    assert page.locator("#mine button").count() == 3
+    page.locator("#runall").click()
+    expect(page.locator("#state")).to_have_text("Done. 3 of 3 photos finished.", timeout=RUN)
+    with page.expect_download() as d:
+        page.locator("#csv").click()
+    rows = list(csv.DictReader(open(d.value.path(), encoding="utf-8", newline="")))
+    saved = {p["file"]: p for p in json.loads((HERE / "demo_data/demo.json").read_text(encoding="utf-8"))["photos"]}
+    want = [(f.name, m, x["name"], x["score"]) for f in files for m in MODELS for x in saved[f.name]["results"][m]["detections"] if x["score"] >= 0.25]
+    assert [(r["photo"], r["model"], r["class"], float(r["score"])) for r in rows] == want
+    page.locator("#mine button").first.click()  # results are remembered
+    expect(page.locator('article[data-model="adafreq"] .count')).to_be_visible()
+    with page.expect_download() as d:
+        page.locator('article[data-model="adafreq"] .picture').click()
+    assert d.value.suggested_filename == f"{files[0].stem}-adafreq-seed42.png"
+    from PIL import Image
+    assert Image.open(d.value.path()).size == Image.open(files[0]).size
+    d.value.save_as(shots / "saved-picture.png")

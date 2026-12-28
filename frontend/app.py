@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import re
+import time
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, render_template, request, send_from_directory
@@ -225,6 +226,27 @@ def create_app(weights=None, device=None, demo=None, dataset=None):
     @app.post("/api/wavegate")
     def api_wavegate():
         return jsonify(detector.wavegate(choice("seed", SEEDS, int), picture()))
+
+    @app.post("/api/behind")
+    def api_behind():
+        from .trace import trace
+        model, seed, start = choice("model", MODELS), choice("seed", SEEDS, int), time.perf_counter()
+        image = picture()
+        ms = 1000 * (time.perf_counter() - start)
+        return jsonify(detector.on_device(lambda: trace(detector, model, seed, image, ms)))
+
+    @app.get("/api/demo-behind/<name>")
+    def api_demo_behind(name):
+        """The saved step-by-step records of one demo photo, one per model."""
+        if name not in demo_names() or not (demo / "behind" / f"{name}.json").is_file():
+            abort(404)
+        return send_from_directory(demo / "behind", f"{name}.json")
+
+    @app.get("/api/gpu")
+    def api_gpu():
+        from .trace import gpu
+        reading = gpu()
+        return jsonify(present=reading is not None, **(reading or {}))
 
     return app
 

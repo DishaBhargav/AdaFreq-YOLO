@@ -180,3 +180,48 @@ def test_nothing_is_written(client):
     before = {p for p in HERE.rglob("*") if "__pycache__" not in p.parts}
     detect(client, png())
     assert {p for p in HERE.rglob("*") if "__pycache__" not in p.parts} == before
+
+
+@pytest.mark.parametrize("model", MODELS)
+def test_behind_the_scenes_is_the_normal_run(client, model):
+    """The recorded run ends in the same boxes, and every candidate is accounted for."""
+    for p in demo()["photos"][::3]:
+        form = {"model": model, "seed": "43", "sample": f"demo/{p['file']}"}
+        r, normal = client.post("/api/behind", data=form).json, client.post("/api/detect", data=form).json
+        assert r["detections"] == normal["detections"]
+        c, rows = r["counts"], r["candidates"]
+        assert c["weak"] + c["candidates"] == c["cells"] and c["kept"] + c["duplicate"] + c["limit"] == c["candidates"]
+        assert len(rows) == min(200, c["candidates"]) and [x["score"] for x in rows] == sorted((x["score"] for x in rows), reverse=True)
+        kept = {x["number"]: x for x in rows if x["kept"]}
+        for i, d in enumerate(r["detections"], 1):
+            if i in kept:
+                assert (kept[i]["name"], kept[i]["score"]) == (d["name"], d["score"]) and kept[i]["box"] == pytest.approx(d["box"], abs=0.11)
+        for x in rows:
+            if not x["kept"]:
+                assert x["reason"] == "duplicate" and x["iou"] > 0.7 and kept[x["of"]]["name"] == x["name"] and kept[x["of"]]["score"] >= x["score"]
+        names = [s["name"] for s in r["steps"]]
+        assert ("WaveGate" in names) == (model == "adafreq") and ("Static Haar filter" in names) == (model == "static_haar")
+        assert all(s["ms"] > 0 for s in r["steps"]) and len(r["maps"]) == 4
+
+
+def test_saved_records_match_the_saved_boxes(client):
+    for p in demo()["photos"]:
+        record = client.get(f"/api/demo-behind/{p['file']}").json
+        for m in MODELS:
+            assert record[m]["detections"] == p["results"][m]["detections"]
+    assert client.get("/api/demo-behind/other.jpg").status_code == 404
+
+
+def test_gpu_reading(client, monkeypatch):
+    import frontend.trace
+    r = client.get("/api/gpu").json
+    if r["present"]:
+        assert 0 <= r["utilisation"] <= 100 and 0 <= r["memory_used"] <= r["memory_total"]
+    monkeypatch.setattr(frontend.trace.shutil, "which", lambda _: None)
+    assert client.get("/api/gpu").json == {"present": False}
+
+
+def test_works_on_the_cpu():
+    c = create_app(WEIGHTS, "cpu").test_client()
+    r = c.post("/api/behind", data={"model": "adafreq", "seed": "42", "sample": f"demo/{demo()['photos'][0]['file']}"}).json
+    assert r["device"] == "cpu" and r["device_name"] == "CPU" and r["detections"]

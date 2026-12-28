@@ -164,6 +164,25 @@ details > div { display: grid; gap: 0.7rem; padding: 0.8rem 0 0.4rem; }
 .gallery img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .gallery [aria-pressed="true"] { border-color: var(--lamp); }
 
+/* behind the scenes */
+.steps { display: grid; gap: 0.3rem; width: 100%; }
+.step { display: grid; grid-template-columns: 1fr auto; gap: 0 0.8rem; text-align: left; padding: 0.3rem 0.6rem; border-color: var(--line); width: 100%; }
+.step .ms { font-variant-numeric: tabular-nums; }
+.step .meter { grid-column: 1 / -1; height: 4px; }
+.step .meter i { display: block; height: 100%; background: currentColor; opacity: 0.7; }
+.step .shape { grid-column: 1 / -1; font-size: 0.82rem; overflow-wrap: anywhere; }
+.map { width: 100%; image-rendering: pixelated; }
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.maps figure { margin: 0; }
+.maps img { width: 100%; image-rendering: pixelated; }
+.maps figcaption { font-size: 0.92rem; padding-top: 0.3rem; }
+.tall { max-height: 27rem; overflow: auto; }
+.tall thead th { position: sticky; top: 0; background: var(--ground); }
+tr.kept td { font-weight: 600; }
+.tall tr:hover, .tall tr:focus { background: var(--wash); }
+.gpu { font-variant-numeric: tabular-nums; }
+.s-gpu { --c: var(--ink); }
+
 @media (max-width: 68rem) {
   .trio, .show, .show:fullscreen { grid-template-columns: minmax(0, 1fr); }
   .show .caption { min-height: 0; }
