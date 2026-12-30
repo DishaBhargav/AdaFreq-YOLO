@@ -3,11 +3,10 @@
 AdaFreq-YOLO: Adaptive Frequency-Guided Object Detection in Adverse Weather using YOLOv11 and Residual Wavelet Gating.
 
 
-AdaFreq-YOLO app is live
 
-Link: https://adafreq-yolo.vercel.app
-Username: demo
-Password: wavegate-a8b0b318-da5a
+## Link: https://adafreq-yolo.vercel.app
+## Username: demo
+## Password: wavegate-a8b0b318-da5a
 
 
 ## Experiment Progress & Ablation Tracker
